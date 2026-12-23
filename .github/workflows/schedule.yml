@@ -9,6 +9,10 @@ on:
 
   workflow_dispatch:
 
+concurrency:
+  group: update-schedule
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -37,11 +41,18 @@ jobs:
 
       - name: Update Schedule
         env:
-          UST_EMAIL: ${{ secrets.UST_EMAIL }}
+          UST_REFRESH_TOKEN: ${{ secrets.UST_REFRESH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_SECRETS_TOKEN || secrets.GH_TOKEN }}
         working-directory: packages/updater
         run: |
+          set -euo pipefail
           bun install --production
-          bun go schedule --input import_data --output export_data
+          TOKENS="$(bun --silent go auth refresh)"
+          UST_TOKEN="$(jq -r .id <<< "$TOKENS")"
+          NEW_REFRESH_TOKEN="$(jq -r .refresh <<< "$TOKENS")"
+          printf '::add-mask::%s\n::add-mask::%s\n' "$UST_TOKEN" "$NEW_REFRESH_TOKEN"
+          printf '%s' "$NEW_REFRESH_TOKEN" | gh secret set UST_REFRESH_TOKEN --repo "${{ github.repository }}"
+          UST_TOKEN="$UST_TOKEN" bun go schedule --input import_data --output export_data
 
       - name: Push Schedule
         env:
