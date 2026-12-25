@@ -36,7 +36,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         working-directory: packages/updater
         run: |
-          uvx hf download --repo-type dataset ust-archive/catalog --local-dir import_data
+          uvx hf download --repo-type dataset ust-archive/catalog --local-dir import_data --exclude "latest/*"
 
       - name: Update Catalog
         env:
